@@ -14,3 +14,17 @@ def initialize_filters():
     kernels = [cv2.getGaborKernel((15, 15), sigma=4, gamma=1, theta=i, lambd=j) for _, i in enumerate(orientations) for __, j in enumerate(widths)]
     return kernels
 
+kernels = initialize_filters()
+
+def resize_image(img_path, size = 256):
+    img = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        raise FileNotFoundError(img_path)
+    h, w = img[:2]
+    scale = size / min(h, w)
+    new_h, new_w = round(h * scale), round(w * scale)
+    img = cv2.resize(img, (new_w, new_h))
+    top = (new_h - size) // 2
+    left = (new_w - size) // 2
+    img = img[top:top + size, left:left + size]
+    return img
