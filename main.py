@@ -6,6 +6,18 @@ import torchvision.transforms as transforms
 import torch
 if torch.cuda.is_available():
     torch.set_default_device("cuda")
+
+def gabor_pair(wavelength, theta, gamma=1.0):
+    sigma = 0.56 * wavelength
+    print(sigma)
+    ksize = 15
+    args = dict(ksize=(ksize, ksize), sigma=sigma, theta=theta,
+                lambd=wavelength, gamma=gamma, ktype=cv2.CV_32F)
+    k_real = cv2.getGaborKernel(psi=0, **args)
+    k_imag = cv2.getGaborKernel(psi=np.pi / 2, **args)
+    k_real -= k_real.mean()
+    return k_real, k_imag
+
 def initialize_filters():
     orientations = [
         0,
@@ -14,7 +26,11 @@ def initialize_filters():
         (3 * np.pi) / 4
     ]
     widths = [4, 8, 16, 32]
-    kernels = [cv2.getGaborKernel((15, 15), sigma=4, gamma=1, theta=i, lambd=j) for _, i in enumerate(orientations) for __, j in enumerate(widths)]
+    kernels = np.array(
+        [
+            gabor_pair(i,j) for _, i in enumerate(widths) for __, j in enumerate(orientations)
+        ]
+    )
     return kernels
 def resize_image(img_path, size = 256):
     img = cv2.imread(img_path)
@@ -27,9 +43,7 @@ def resize_image(img_path, size = 256):
     top = (new_h - size) // 2
     left = (new_w - size) // 2
     img = img[top:top + size, left:left + size]
-    cv2.imwrite('baqir.jpg', img)
     return img
-
 
 def preprocess(img_path):
     cv2_img = resize_image(img_path)
@@ -37,5 +51,4 @@ def preprocess(img_path):
     transform = transforms.ToTensor()
     tensor = transform(img_rgb)
     return tensor
-
 
